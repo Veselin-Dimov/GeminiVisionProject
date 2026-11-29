@@ -26,6 +26,7 @@ public class VisionController : ControllerBase
         [FromForm] string? prompt,
         [FromForm] string? model,
         [FromForm] bool useJsonOutput = false,
+        [FromForm] IFormFile? secondImage = null,
         CancellationToken cancellationToken = default)
     {
         if (image == null || image.Length == 0)
@@ -40,16 +41,30 @@ public class VisionController : ControllerBase
         using var memoryStream = new MemoryStream();
         await image.CopyToAsync(memoryStream, cancellationToken);
 
+        byte[]? secondImageBytes = null;
+        if (secondImage != null && secondImage.Length > 0)
+        {
+            using var secondMemoryStream = new MemoryStream();
+            await secondImage.CopyToAsync(secondMemoryStream, cancellationToken);
+            secondImageBytes = secondMemoryStream.ToArray();
+        }
+
+        var defaultPrompt = secondImageBytes == null
+            ? "Опиши подробно какво се вижда на това изображение на български език. Посочи основните обекти, цветове, текст и контекст."
+            : "Сравни двете изображения и опиши подробно на български език приликите и разликите между тях.";
+
         var request = new ImageAnalysisRequest
         {
             ImageBytes = memoryStream.ToArray(),
             MimeType = string.IsNullOrWhiteSpace(image.ContentType) ? "image/png" : image.ContentType,
             FileName = image.FileName,
-            Prompt = string.IsNullOrWhiteSpace(prompt)
-                ? "Опиши подробно какво се вижда на това изображение на български език. Посочи основните обекти, цветове, текст и контекст."
-                : prompt,
+            Prompt = string.IsNullOrWhiteSpace(prompt) ? defaultPrompt : prompt,
             ModelName = string.IsNullOrWhiteSpace(model) ? "gemini-2.5-flash" : model,
-            UseJsonOutput = useJsonOutput
+            UseJsonOutput = useJsonOutput,
+            SecondImageBytes = secondImageBytes,
+            SecondMimeType = secondImage == null || string.IsNullOrWhiteSpace(secondImage.ContentType)
+                ? "image/png"
+                : secondImage.ContentType
         };
 
         _logger.LogInformation("Анализиране на изображение '{FileName}' ({Size} байта) с модел {Model}",

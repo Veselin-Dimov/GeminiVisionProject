@@ -353,6 +353,22 @@
                     </div>
 
                     <div class="form-group">
+                        <label for="secondImageInput">Изберете второ изображение (по избор), което да бъде сравнено с първото:</label>
+                        <div class="upload-zone">
+                            <div>Плъзнете файл тук или изберете от компютъра</div>
+                            <input type="file" id="secondImageInput" name="secondImage" accept="image/png,image/jpeg,image/webp,image/gif" />
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Преглед на второто изображение:</label>
+                        <div class="preview-box">
+                            <span class="preview-placeholder" id="secondPreviewPlaceholder">Все още не е избрано второ изображение</span>
+                            <img id="secondImagePreview" alt="Преглед на второто изображение" />
+                        </div>
+                    </div>
+
+                    <div class="form-group">
                         <label for="modelSelect">Модел на Google Gemini:</label>
                         <select id="modelSelect" name="model">
                             <option value="gemini-3.8-flash" selected>gemini-3.8-flash (Актуален бърз модел)</option>
@@ -415,6 +431,9 @@
         const metaSize = document.getElementById('metaSize');
         const metaMime = document.getElementById('metaMime');
         const jsonOutputCheckbox = document.getElementById('jsonOutputCheckbox');
+        const secondImageInput = document.getElementById('secondImageInput');
+        const secondImagePreview = document.getElementById('secondImagePreview');
+        const secondPreviewPlaceholder = document.getElementById('secondPreviewPlaceholder');
 
         let currentBlob = null;
         let currentFileName = '';
@@ -434,6 +453,22 @@
         imageInput.addEventListener('change', () => {
             if (imageInput.files && imageInput.files[0]) {
                 showPreview(imageInput.files[0], imageInput.files[0].name);
+            }
+        });
+
+        secondImageInput.addEventListener('change', () => {
+            if (secondImageInput.files && secondImageInput.files[0]) {
+                const secondImageReader = new FileReader();
+                secondImageReader.onload = (e) => {
+                    secondImagePreview.src = e.target.result;
+                    secondImagePreview.style.display = 'block';
+                    secondPreviewPlaceholder.style.display = 'none';
+                };
+                secondImageReader.readAsDataURL(secondImageInput.files[0]);
+                document.getElementById('promptInput').value = 'Сравни двете изображения и опиши подробно на български език приликите и разликите между тях.';
+            } else {
+                secondImagePreview.style.display = 'none';
+                secondPreviewPlaceholder.style.display = 'block';
             }
         });
 
@@ -555,6 +590,9 @@
             formData.append('prompt', document.getElementById('promptInput').value);
             formData.append('model', document.getElementById('modelSelect').value);
             formData.append('useJsonOutput', jsonOutputCheckbox.checked);
+            if (secondImageInput.files && secondImageInput.files[0]) {
+                formData.append('secondImage', secondImageInput.files[0]);
+            }
 
             analyzeBtn.disabled = true;
             statusBanner.className = 'status-banner loading';

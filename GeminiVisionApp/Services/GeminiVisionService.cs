@@ -72,6 +72,25 @@ public class GeminiVisionService : IGeminiVisionService
             mimeType = "image/jpeg";
         }
 
+        var hasSecondImage = request.SecondImageBytes != null && request.SecondImageBytes.Length > 0;
+        var secondMimeType = string.IsNullOrWhiteSpace(request.SecondMimeType) ? "image/png" : request.SecondMimeType.Trim();
+        if (hasSecondImage)
+        {
+            if (!SupportedMimeTypes.Contains(secondMimeType))
+            {
+                return new ImageAnalysisResult
+                {
+                    Success = false,
+                    ErrorMessage = $"Неподдържан формат на второто изображение: {secondMimeType}. Поддържани са PNG, JPEG, WEBP и GIF."
+                };
+            }
+
+            if (secondMimeType.Equals("image/jpg", StringComparison.OrdinalIgnoreCase))
+            {
+                secondMimeType = "image/jpeg";
+            }
+        }
+
         // Валидация на API ключа
         if (string.IsNullOrWhiteSpace(_options.ApiKey))
         {
@@ -99,23 +118,34 @@ public class GeminiVisionService : IGeminiVisionService
 
         var base64Image = Convert.ToBase64String(request.ImageBytes);
 
-        var contents = new[]
+        var parts = new List<object>
         {
+            new { text = prompt },
             new
             {
-                parts = new object[]
+                inline_data = new
                 {
-                    new { text = prompt },
-                    new
-                    {
-                        inline_data = new
-                        {
-                            mime_type = mimeType,
-                            data = base64Image
-                        }
-                    }
+                    mime_type = mimeType,
+                    data = base64Image
                 }
             }
+        };
+
+        if (hasSecondImage)
+        {
+            parts.Add(new
+            {
+                inline_data = new
+                {
+                    mime_type = secondMimeType,
+                    data = Convert.ToBase64String(request.SecondImageBytes!)
+                }
+            });
+        }
+
+        var contents = new[]
+        {
+            new { parts }
         };
 
         // Формиране на JSON payload за generateContent
