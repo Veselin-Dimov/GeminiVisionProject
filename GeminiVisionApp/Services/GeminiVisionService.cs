@@ -90,30 +90,52 @@ public class GeminiVisionService : IGeminiVisionService
             ? "Опиши подробно какво се вижда на това изображение на български език."
             : request.Prompt.Trim();
 
+        if (request.UseJsonOutput) 
+        {
+            prompt += "\n\nВърни резултата като JSON масив от разпознатите обекти на изображението. " +
+                     "Всеки елемент на масива да бъде обект с полета name (име на обекта на български език), " +
+                     "color (цвят на български език) и count (брой).";
+        }
+
         var base64Image = Convert.ToBase64String(request.ImageBytes);
 
-        // Формиране на JSON payload за generateContent
-        var payload = new
+        var contents = new[]
         {
-            contents = new[]
+            new
             {
-                new
+                parts = new object[]
                 {
-                    parts = new object[]
+                    new { text = prompt },
+                    new
                     {
-                        new { text = prompt },
-                        new
+                        inline_data = new
                         {
-                            inline_data = new
-                            {
-                                mime_type = mimeType,
-                                data = base64Image
-                            }
+                            mime_type = mimeType,
+                            data = base64Image
                         }
                     }
                 }
             }
         };
+
+        // Формиране на JSON payload за generateContent
+        object payload;
+        if (request.UseJsonOutput)
+        {
+            // generationConfig задава JSON като тип на отговора от модела
+            payload = new
+            {
+                contents,
+                generationConfig = new
+                {
+                    responseMimeType = "application/json"
+                }
+            };
+        }
+        else
+        {
+            payload = new { contents };
+        }
 
         var jsonPayload = JsonSerializer.Serialize(payload, new JsonSerializerOptions
         {

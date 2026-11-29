@@ -357,7 +357,7 @@
                         <select id="modelSelect" name="model">
                             <option value="gemini-3.8-flash" selected>gemini-3.8-flash (Актуален бърз модел)</option>
                             <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Лек и бърз модел)</option>
-                            <option value="gemini-2.5-flash" selected>gemini-2.5-flash (Бърз мултимодален модел)</option>
+                            <option value="gemini-2.5-flash">gemini-2.5-flash (Бърз мултимодален модел)</option>
                             <option value="gemini-2.5-pro">gemini-2.5-pro (Висока прецизност и логика)</option>
                         </select>
                     </div>
@@ -365,6 +365,13 @@
                     <div class="form-group">
                         <label for="promptInput">Текстово задание (Prompt) към ИИ модела:</label>
                         <textarea id="promptInput" name="prompt">Опиши подробно какво се вижда на това изображение на български език. Посочи основните обекти, цветове, надписи и цялостния контекст.</textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="jsonOutputCheckbox" />
+                            Структуриран JSON изход
+                        </label>
                     </div>
 
                     <button type="submit" class="btn-submit" id="analyzeBtn">
@@ -407,6 +414,7 @@
         const metaTime = document.getElementById('metaTime');
         const metaSize = document.getElementById('metaSize');
         const metaMime = document.getElementById('metaMime');
+        const jsonOutputCheckbox = document.getElementById('jsonOutputCheckbox');
 
         let currentBlob = null;
         let currentFileName = '';
@@ -546,6 +554,7 @@
             formData.append('image', fileToSend, currentFileName || 'upload.png');
             formData.append('prompt', document.getElementById('promptInput').value);
             formData.append('model', document.getElementById('modelSelect').value);
+            formData.append('useJsonOutput', jsonOutputCheckbox.checked);
 
             analyzeBtn.disabled = true;
             statusBanner.className = 'status-banner loading';
@@ -568,7 +577,16 @@
                 if (response.ok && data.success) {
                     statusBanner.className = 'status-banner success';
                     statusBanner.textContent = 'Анализът завърши успешно!';
-                    resultOutput.textContent = data.description;
+                    if (jsonOutputCheckbox.checked) {
+                        try {
+                            const detectedObjects = JSON.parse(data.description);
+                            resultOutput.textContent = JSON.stringify(detectedObjects, null, 2);
+                        } catch {
+                            resultOutput.textContent = data.description;
+                        }
+                    } else {
+                        resultOutput.textContent = data.description;
+                    }
                 } else {
                     statusBanner.className = 'status-banner error';
                     statusBanner.textContent = data.errorMessage || 'Възникна грешка при анализа на изображението.';

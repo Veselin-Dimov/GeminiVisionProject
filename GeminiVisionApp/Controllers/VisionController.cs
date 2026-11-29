@@ -25,6 +25,7 @@ public class VisionController : ControllerBase
         [FromForm] IFormFile? image,
         [FromForm] string? prompt,
         [FromForm] string? model,
+        [FromForm] bool useJsonOutput = false,
         CancellationToken cancellationToken = default)
     {
         if (image == null || image.Length == 0)
@@ -47,7 +48,8 @@ public class VisionController : ControllerBase
             Prompt = string.IsNullOrWhiteSpace(prompt)
                 ? "Опиши подробно какво се вижда на това изображение на български език. Посочи основните обекти, цветове, текст и контекст."
                 : prompt,
-            ModelName = string.IsNullOrWhiteSpace(model) ? "gemini-2.5-flash" : model
+            ModelName = string.IsNullOrWhiteSpace(model) ? "gemini-2.5-flash" : model,
+            UseJsonOutput = useJsonOutput
         };
 
         _logger.LogInformation("Анализиране на изображение '{FileName}' ({Size} байта) с модел {Model}",
